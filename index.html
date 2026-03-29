@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Thameem Muhammed | Boxer, Web Developer, and Founder of Growly. Building next-gen digital systems.">
+    <title>Thameem | Next-Gen Digital Architect</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS -->
+    <style>
+        :root {
+            --bg-color: #030305;
+            --surface-bg: rgba(255, 255, 255, 0.02);
+            --surface-border: rgba(255, 255, 255, 0.05);
+            --text-main: #ffffff;
+            --text-muted: #8b8b99;
+            --primary-purple: #9d4edd;
+            --primary-blue: #4361ee;
+            --gradient: linear-gradient(135deg, var(--primary-purple), var(--primary-blue));
+            --neon-glow: 0 0 20px rgba(157, 78, 221, 0.3), 0 0 40px rgba(67, 97, 238, 0.2);
+            --font-main: 'Outfit', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* --- PRELOADER --- */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-color);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center; 
+            justify-content: center;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+        
+        .loader-ring {
+            width: 60px; height: 60px;
+            border: 2px solid transparent;
+            border-top-color: var(--primary-blue);
+            border-right-color: var(--primary-purple);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            position: relative;
+        }
+        .loader-ring::after {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border: 2px solid transparent;
+            border-bottom-color: #fff;
+            border-radius: 50%;
+            animation: spin 2s linear infinite reverse;
+        }
+        .loader-text {
+            margin-top: 24px;
+            font-size: 0.8rem;
+            letter-spacing: 0.3em;
+            color: var(--primary-purple);
+            animation: pulseText 1.5s infinite alternate;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes pulseText { 0% { opacity: 0.5; } 100% { opacity: 1; text-shadow: var(--neon-glow); } }
+
+        /* --- GLOBAL UI --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 2;
+        }
+
+        section { padding: 120px 0; position: relative; }
+        
+        .section-header { text-align: center; margin-bottom: 60px; }
+        .section-header h2 { font-size: clamp(2.5rem, 5vw, 3.5rem); line-height: 1.2; letter-spacing: -0.02em; }
+        
+        .text-gradient {
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .glass-card {
+            background: var(--surface-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--surface-border);
+            border-radius: 24px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* --- BUTTONS --- */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+            padding: 16px 36px; border-radius: 40px;
+            font-size: 1.05rem; font-weight: 600;
+            text-decoration: none; cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative; overflow: hidden;
+            border: none; outline: none;
+        }
+        .btn-primary { background: var(--gradient); color: #fff; box-shadow: 0 8px 24px rgba(67, 97, 238, 0.25); }
+        .btn-primary:hover { transform: translateY(-3px) scale(1.03); box-shadow: var(--neon-glow); }
+        
+        .btn-outline { background: rgba(255,255,255,0.02); border: 1px solid var(--surface-border); color: #fff; backdrop-filter: blur(10px); }
+        .btn-outline:hover { background: rgba(255,255,255,0.05); transform: translateY(-3px) scale(1.03); border-color: rgba(157,78,221,0.4); }
+
+        /* --- VIDEO BACKGROUNDS --- */
+        .video-wrapper {
+            position: absolute; inset: 0;
+            overflow: hidden; z-index: 0;
+            pointer-events: none;
+        }
+        .video-wrapper video {
+            width: 100%; height: 100%; object-fit: cover;
+            opacity: 0; /* Handled by JS IntersectionObserver */
+            transition: opacity 1.5s ease;
+        }
+        .video-wrapper video.playing { opacity: 0.15; }
+        
+        .video-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(180deg, var(--bg-color) 0%, rgba(3,3,5,0.2) 50%, var(--bg-color) 100%);
+            z-index: 1;
+        }
+
+        /* --- SCROLL REVEAL --- */
+        .reveal { opacity: 0; transform: translateY(40px) scale(0.98); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); will-change: opacity, transform; }
+        .reveal.active { opacity: 1; transform: translateY(0) scale(1); }
+
+        /* --- HERO SECTION --- */
+        .hero {
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center;
+        }
+        .hero h1 { font-size: clamp(2.5rem, 8vw, 6.5rem); line-height: 1; margin-bottom: 16px; letter-spacing: -0.03em; }
+        .hero .tagline { font-size: clamp(1rem, 2.5vw, 1.5rem); font-weight: 400; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 40px; }
+        .hero p.supertitle { color: var(--primary-purple); font-weight: 800; letter-spacing: 0.3em; margin-bottom: 20px; text-transform: uppercase; font-size: 0.85rem; }
+        .hero-cta { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+
+        /* --- ENGINEERING SECTION --- */
+        .eng-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+        .eng-card { padding: 40px 32px; text-align: left; }
+        .eng-card:hover { transform: translateY(-8px); border-color: rgba(67,97,238, 0.4); box-shadow: 0 16px 40px rgba(0,0,0,0.4), inset 0 0 20px rgba(157,78,221,0.05); }
+        .eng-icon { font-size: 2.2rem; margin-bottom: 20px; display: inline-block; animation: float 4s ease-in-out infinite alternate; }
+        .eng-card h3 { font-size: 1.4rem; margin-bottom: 12px; color: #fff; }
+        .eng-card p { color: var(--text-muted); font-size: 0.95rem; }
+        @keyframes float { 0% { transform: translateY(0); } 100% { transform: translateY(-8px); } }
+
+        /* --- PROJECTS SECTION --- */
+        .projects-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; }
+        .project-card { padding: 16px; border-radius: 32px; background: rgba(5,5,8,0.6); overflow: hidden; }
+        .project-card:hover { transform: translateY(-10px); border-color: var(--primary-purple); box-shadow: var(--neon-glow); }
+        .project-visual { width: 100%; height: 240px; border-radius: 20px; overflow: hidden; position: relative; background: #0a0a0f; }
+        .project-visual video { width: 100%; height: 100%; object-fit: cover; opacity: 0.5; transition: all 0.5s; mix-blend-mode: screen; }
+        .project-card:hover .project-visual video { opacity: 0.9; transform: scale(1.05); }
+        .project-info { padding: 24px 16px 8px; }
+        .project-info h3 { font-size: 1.6rem; margin-bottom: 16px; }
+        .meta { display: flex; gap: 12px; margin-bottom: 8px; }
+        .meta strong { color: var(--primary-purple); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; width: 70px; flex-shrink: 0; }
+        .meta p { color: #ddd; font-size: 0.95rem; }
+
+        /* --- GROWLY SECTION --- */
+        .growly-showcase {
+            display: flex; justify-content: center; align-items: center; margin-top: 80px;
+            perspective: 1200px; flex-wrap: wrap; gap: -20px;
+        }
+        .phone-mockup {
+            width: 280px; height: 580px; border-radius: 40px;
+            background: rgba(5,5,10,0.9); border: 4px solid var(--surface-border);
+            box-shadow: 0 40px 80px rgba(0,0,0,0.8);
+            position: relative; margin: 0 -30px;
+            transition: all 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+            overflow: hidden; z-index: 1; padding: 60px 20px 20px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .phone-mockup::before { content: ''; position: absolute; top: 12px; width: 40%; height: 24px; background: #000; border-radius: 12px; z-index: 10; }
+        .phone-mockup.center { z-index: 2; transform: scale(1.05) translateY(-20px); border-color: rgba(67, 97, 238, 0.3); box-shadow: 0 0 60px rgba(67,97,238,0.15); }
+        .growly-showcase:hover .phone-mockup { margin: 0 15px; transform: scale(1) translateY(0); }
+        .growly-showcase:hover .phone-mockup.center { transform: scale(1.05) translateY(-10px); }
+
+        /* Simulated UI Elements inside Phone */
+        .glow-ring {
+            width: 100px; height: 100px; border-radius: 50%;
+            border: 2px dashed rgba(67, 97, 238, 0.5);
+            animation: spin 8s linear infinite; margin: 20px 0 40px;
+        }
+        .hud-line { width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; margin-bottom: 16px; overflow: hidden; position: relative; }
+        .hud-line::after { content: ''; position: absolute; top:0; left:0; height:100%; width:50%; background: var(--gradient); animation: pulseWidth 3s ease-in-out infinite alternate; }
+        @keyframes pulseWidth { 0% { width: 30%; } 100% { width: 80%; } }
+
+        /* Mobile Adjustments for Phones */
+        @media(max-width: 900px) {
+            .growly-showcase { flex-direction: column; gap: 40px; }
+            .phone-mockup, .phone-mockup.center { margin: 0; transform: none !important; }
+            .growly-showcase:hover .phone-mockup { margin: 0; }
+        }
+
+        /* --- SYSTEM LINE --- */
+        .system-line-container { display: flex; align-items: center; justify-content: center; gap: 20px; margin-top: 80px; }
+        .system-line { height: 1px; flex: 1; background: linear-gradient(90deg, transparent, rgba(157,78,221,0.5), transparent); position: relative; overflow: hidden; }
+        .system-line::after { content: ''; position: absolute; top:0; left:-100%; width:50%; height:100%; background: linear-gradient(90deg, transparent, #fff, transparent); animation: scanline 3s linear infinite; }
+        @keyframes scanline { 0% { left: -100%; } 100% { left: 200%; } }
+        .system-text { color: var(--primary-purple); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.2em; font-weight: 800; text-shadow: 0 0 10px rgba(157,78,221,0.4); text-align: center; }
+
+        /* --- ARCHITECTURE EDGE (WHY ME) --- */
+        .why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+        .why-card { padding: 40px 32px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+        .why-card:hover { transform: translateY(-8px); border-color: rgba(157,78,221,0.4); box-shadow: 0 16px 40px rgba(0,0,0,0.4); }
+        .why-icon { width: 70px; height: 70px; border-radius: 18px; background: rgba(0,0,0,0.4); border: 1px solid rgba(157,78,221,0.3); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 24px; font-size: 1.8rem; box-shadow: 0 0 20px rgba(157,78,221,0.15); }
+
+        /* --- CONTACT --- */
+        .contact-container { padding: 80px 40px; text-align: center; border-radius: 40px; position: relative; overflow: hidden; border: 1px solid rgba(67,97,238,0.2); }
+        .contact-links { display: flex; justify-content: center; gap: 20px; margin-top: 48px; flex-wrap: wrap; position: relative; z-index: 2; }
+        
+        /* Clean SVG Icons styling */
+        .contact-btn svg { width: 22px; height: 22px; fill: currentColor; }
+        .contact-btn.whatsapp:hover { background: rgba(37,211,102,0.1); border-color: #25D366; color: #25D366; box-shadow: 0 8px 30px rgba(37,211,102,0.2); }
+        .contact-btn.email:hover { background: rgba(67,97,238,0.1); border-color: #4361ee; color: #4361ee; box-shadow: 0 8px 30px rgba(67,97,238,0.2); }
+        .contact-btn.instagram:hover { background: rgba(193,53,132,0.1); border-color: #C13584; color: #C13584; box-shadow: 0 8px 30px rgba(193,53,132,0.2); }
+
+        footer { text-align: center; padding: 40px 24px; border-top: 1px solid var(--surface-border); color: rgba(255,255,255,0.3); font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+    <!-- PRELOADER -->
+    <div id="preloader">
+        <div class="loader-ring"></div>
+        <div class="loader-text">INITIALIZING SYSTEM</div>
+    </div>
+
+    <!-- HERO SECTION -->
+    <header class="hero">
+        <div class="video-wrapper">
+            <video data-src="https://assets.mixkit.co/videos/preview/mixkit-hitech-computer-user-interface-animation-118-large.mp4" muted loop playsinline preload="none"></video>
+            <div class="video-overlay"></div>
+        </div>
+        <div class="container reveal">
+            <p class="supertitle">Next-Gen Architect</p>
+            <h1><span class="text-gradient">THAMEEM MUHAMMED</span></h1>
+            <h2 class="tagline">BOXER • WEB DEVELOPER • FOUNDER OF GROWLY</h2>
+            <div class="hero-cta">
+                <a href="#engineering" class="btn btn-primary">Initialize Sequence</a>
+                <a href="#projects" class="btn btn-outline">Explore Matrix</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ENGINEERING SECTION -->
+    <section id="engineering">
+        <div class="video-wrapper">
+            <video data-src="https://assets.mixkit.co/videos/preview/mixkit-abstract-technology-connections-in-a-network-loop-27422-large.mp4" muted loop playsinline preload="none"></video>
+            <div class="video-overlay" style="background: linear-gradient(180deg, var(--bg-color) 0%, rgba(3,3,5,0.5) 50%, var(--bg-color) 100%);"></div>
+        </div>
+        <div class="container">
+            <div class="section-header reveal">
+                <h2>Engineering the <span class="text-gradient">Future</span></h2>
+                <p style="color: var(--text-muted); font-size: 1.15rem; max-width: 600px; margin: 16px auto 0;">
+                    I build powerful digital systems, AI-driven experiences, and next-gen interfaces.
+                </p>
+            </div>
+            
+            <div class="eng-grid">
+                <div class="glass-card eng-card reveal" style="transition-delay: 0.1s;">
+                    <span class="eng-icon">🧠</span>
+                    <h3>AI Systems</h3>
+                    <p>Building intelligent tools for real-world impact and automation.</p>
+                </div>
+                <div class="glass-card eng-card reveal" style="transition-delay: 0.2s;">
+                    <span class="eng-icon">🌐</span>
+                    <h3>Web Experiences</h3>
+                    <p>Creating high-converting, premium websites that demand attention.</p>
+                </div>
+                <div class="glass-card eng-card reveal" style="transition-delay: 0.3s;">
+                    <span class="eng-icon">⚡</span>
+                    <h3>App Development</h3>
+                    <p>Developing scalable, user-focused applications designed for growth.</p>
+                </div>
+                <div class="glass-card eng-card reveal" style="transition-delay: 0.4s;">
+                    <span class="eng-icon">🚀</span>
+                    <h3>Future Vision</h3>
+                    <p>Focused on building robust architectural systems that scale globally.</p>
+                </div>
+            </div>
+
+            <div class="system-line-container reveal" style="transition-delay: 0.5s;">
+                <div class="system-line"></div>
+                <div class="system-text">Not just development. System building.</div>
+                <div class="system-line"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PROJECTS SECTION -->
+    <section id="projects">
+        <div class="container">
+            <div class="section-header reveal">
+                <h2>Premium <span class="text-gradient">Projects</span></h2>
+                <p style="color: var(--text-muted);">Architecting systems that scale gracefully.</p>
+            </div>
+            
+            <div class="projects-grid">
+                <div class="glass-card project-card reveal">
+                    <div class="project-visual video-wrapper" style="position: relative;">
+                        <!-- Project specific video -->
+                        <video data-src="https://assets.mixkit.co/videos/preview/mixkit-digital-animation-of-a-futuristic-hologram-3151-large.mp4" muted loop playsinline preload="none"></video>
+                    </div>
+                    <div class="project-info">
+                        <h3>Fintech Dashboard</h3>
+                        <div class="meta"><strong>Problem</strong><p>Complex financial data overwhelmed users.</p></div>
+                        <div class="meta"><strong>Solution</strong><p>A minimalist interface using WebGL charts.</p></div>
+                        <div class="meta"><strong>Result</strong><p>40% increase in user retention.</p></div>
+                    </div>
+                </div>
+                
+                <div class="glass-card project-card reveal" style="transition-delay: 0.1s;">
+                    <div class="project-visual video-wrapper" style="position: relative;">
+                        <video data-src="https://assets.mixkit.co/videos/preview/mixkit-fast-fiber-optics-connection-animation-27429-large.mp4" muted loop playsinline preload="none"></video>
+                    </div>
+                    <div class="project-info">
+                        <h3>E-Commerce Core</h3>
+                        <div class="meta"><strong>Problem</strong><p>Slow load times affecting conversion.</p></div>
+                        <div class="meta"><strong>Solution</strong><p>Headless architecture with edge caching.</p></div>
+                        <div class="meta"><strong>Result</strong><p>Sub-second loads, 2x sales volume.</p></div>
+                    </div>
+                </div>
+                
+                <div class="glass-card project-card reveal" style="transition-delay: 0.2s;">
+                    <div class="project-visual video-wrapper" style="position: relative;">
+                        <video data-src="https://assets.mixkit.co/videos/preview/mixkit-futuristic-geometric-shapes-looping-3112-large.mp4" muted loop playsinline preload="none"></video>
+                    </div>
+                    <div class="project-info">
+                        <h3>AI SaaS Platform</h3>
+                        <div class="meta"><strong>Problem</strong><p>Low trust on marketing site.</p></div>
+                        <div class="meta"><strong>Solution</strong><p>Premium dark-mode UI with interactions.</p></div>
+                        <div class="meta"><strong>Result</strong><p>Boosted enterprise leads by 150%.</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- GROWLY SECTION -->
+    <section id="growly">
+        <div class="container">
+            <div class="section-header reveal">
+                <h2>Building <span class="text-gradient">Growly</span></h2>
+                <p style="color: var(--text-muted); font-size: 1.15rem; max-width: 600px; margin: 0 auto;">
+                    The ultimate Life OS for teenagers. An AI-powered system orchestrating fitness, study, money, and mindset mechanics into a single neural loop.
+                </p>
+            </div>
+            
+            <div class="growly-showcase reveal">
+                <div class="phone-mockup side">
+                    <div class="glow-ring" style="width: 70px; height: 70px; border-color: rgba(157,78,221,0.5);"></div>
+                    <div class="hud-line"></div><div class="hud-line" style="width: 70%;"></div><div class="hud-line" style="width: 90%;"></div>
+                </div>
+                <div class="phone-mockup center">
+                    <div class="glow-ring"></div>
+                    <div class="hud-line" style="height: 100px; background: rgba(67, 97, 238, 0.1); border-radius: 12px;"></div>
+                    <div class="hud-line"></div><div class="hud-line" style="width: 80%;"></div>
+                </div>
+                <div class="phone-mockup side">
+                    <div class="glow-ring" style="width: 70px; height: 70px; border-color: rgba(67,97,238,0.5);"></div>
+                    <div style="width: 100%; display: flex; gap: 10px; margin-bottom: 16px;">
+                        <div style="flex: 1; height: 36px; background: rgba(255,255,255,0.05); border-radius: 18px;"></div>
+                        <div style="width: 36px; height: 36px; background: var(--primary-purple); border-radius: 50%;"></div>
+                    </div>
+                    <div class="hud-line" style="width: 70%;"></div><div class="hud-line" style="width: 50%;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ARCHITECTURE EDGE -->
+    <section id="why-me">
+        <div class="video-wrapper">
+            <video data-src="https://assets.mixkit.co/videos/preview/mixkit-3d-abstract-technology-server-room-loop-4172-large.mp4" muted loop playsinline preload="none"></video>
+            <div class="video-overlay" style="background: linear-gradient(180deg, var(--bg-color) 0%, rgba(3,3,5,0.6) 50%, var(--bg-color) 100%);"></div>
+        </div>
+        <div class="container">
+            <div class="section-header reveal">
+                <h2><span class="text-gradient">Architecture</span> Edge</h2>
+            </div>
+            
+            <div class="why-grid">
+                <div class="glass-card why-card reveal">
+                    <div class="why-icon">⚡</div>
+                    <h3>Conversion UX</h3>
+                    <p style="color: var(--text-muted); margin-top: 12px;">Designed to drive psychological impact and optimize user flow flawlessly.</p>
+                </div>
+                <div class="glass-card why-card reveal" style="transition-delay: 0.1s;">
+                    <div class="why-icon">✨</div>
+                    <h3>Cinematic UI</h3>
+                    <p style="color: var(--text-muted); margin-top: 12px;">Specialist in high-end glassmorphism and dynamic neural backgrounds.</p>
+                </div>
+                <div class="glass-card why-card reveal" style="transition-delay: 0.2s;">
+                    <div class="why-icon">🚀</div>
+                    <h3>Scalable Systems</h3>
+                    <p style="color: var(--text-muted); margin-top: 12px;">Integrating robust AI functionality to future-proof your product fully.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTACT SECTION -->
+    <section id="contact">
+        <div class="container">
+            <div class="contact-container reveal">
+                <div class="video-wrapper">
+                    <video data-src="https://assets.mixkit.co/videos/preview/mixkit-software-developer-working-on-code-4174-large.mp4" muted loop playsinline preload="none"></video>
+                    <div class="video-overlay" style="background: linear-gradient(0deg, var(--bg-color) 0%, rgba(3,3,5,0.7) 100%);"></div>
+                </div>
+                
+                <h2 style="font-size: clamp(2rem, 5vw, 3.5rem); position: relative; z-index: 2;">Initialize <span class="text-gradient">Contact Protocol</span></h2>
+                
+                <div class="contact-links">
+                    <a href="https://wa.me/918281117000" class="btn btn-outline contact-btn whatsapp" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24"><path d="M12.031 0C5.385 0 0 5.385 0 12.031c0 2.656.84 5.143 2.302 7.228L.68 24l4.904-1.282A11.97 11.97 0 0012.031 24c6.645 0 12.031-5.385 12.031-12.031S18.676 0 12.031 0zm6.545 17.182c-.274.773-1.581 1.488-2.181 1.545-.558.053-1.286.262-4.136-1.045-3.414-1.564-5.637-5.1-5.811-5.337-.175-.237-1.385-1.841-1.385-3.511 0-1.67 .86-2.5 1.168-2.831.31-.33.674-.412.898-.412.223 0 .445 0 .633.01.21.01.49-.078.766.58.293.693.998 2.44 1.085 2.618.086.178.144.385.028.618-.114.234-.173.38-.344.58-.173.2-.363.428-.518.591-.173.18-.359.38-.152.738.207.359.92 1.522 1.973 2.463 1.356 1.208 2.502 1.585 2.862 1.761.36.177.575.145.792-.108.217-.253.93-1.086 1.182-1.46.252-.373.504-.31.834-.188.33.12 2.083.985 2.44 1.163.358.178.597.266.684.412.088.146.088.847-.186 1.62z"/></svg>
+                        WhatsApp
+                    </a>
+                    <a href="mailto:mohammedthameem769@gmail.com" class="btn btn-outline contact-btn email">
+                        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                        Email Me
+                    </a>
+                    <a href="https://instagram.com/thameemmuhammed_" class="btn btn-outline contact-btn instagram" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                        Instagram
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 Thameem. Built with discipline & engineered for scale.</p>
+    </footer>
+
+    <!-- OPTIMIZED JAVASCRIPT -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. PRELOADER
+            const preloader = document.getElementById('preloader');
+            window.addEventListener('load', () => {
+                setTimeout(() => {
+                    preloader.style.opacity = '0';
+                    setTimeout(() => preloader.style.visibility = 'hidden', 800);
+                }, 500); // Short delay to ensure smooth feel
+            });
+            // Fallback if load event fires before DOMContentLoaded
+            setTimeout(() => {
+                if(preloader.style.opacity !== '0') {
+                    preloader.style.opacity = '0';
+                    setTimeout(() => preloader.style.visibility = 'hidden', 800);
+                }
+            }, 3000);
+
+            // 2. INTERSECTION OBSERVER FOR REVEALS & LAZY VIDEOS
+            // We use Intersection Observer to play videos only when visible -> huge performance boost!
+            const revealElements = document.querySelectorAll('.reveal');
+            const lazyVideos = document.querySelectorAll('video[data-src]');
+
+            const observerOptions = { root: null, rootMargin: '50px', threshold: 0.1 };
+
+            const sectionObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        // Reveal animations
+                        if (entry.target.classList.contains('reveal')) {
+                            entry.target.classList.add('active');
+                        }
+                        
+                        // Lazy load & play videos
+                        if (entry.target.tagName.toLowerCase() === 'video') {
+                            const video = entry.target;
+                            if (video.dataset.src) {
+                                video.src = video.dataset.src;
+                                video.removeAttribute('data-src');
+                                video.load();
+                                video.play().then(() => {
+                                    video.classList.add('playing');
+                                }).catch(e => console.log('Video autoplay blocked:', e));
+                            } else if (video.paused) {
+                                video.play().catch(e => {});
+                            }
+                        }
+                    } else {
+                        // Pause video when out of viewport to save CPU/Battery
+                        if (entry.target.tagName.toLowerCase() === 'video' && !entry.target.paused) {
+                            entry.target.pause();
+                        }
+                    }
+                });
+            }, observerOptions);
+
+            revealElements.forEach(el => sectionObserver.observe(el));
+            lazyVideos.forEach(v => sectionObserver.observe(v));
+
+        });
+    </script>
+</body>
+</html>
